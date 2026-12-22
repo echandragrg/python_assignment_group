@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Restaurant Ordering</title>
+<meta name="claude:search" content="A demo restaurant ordering site. Sign up, sign in, order food and drinks for dine-in, pick-up or delivery, and view order statistics. Styled like a printed menu.">
+<style>
+:root{--bg:#eef3ef;--card:#fff;--ink:#17332b;--mute:#566b64;--line:#b9c9c1;--accent:#a8235a;--on:#fff;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#10221d;--card:#18302a;--ink:#e6f0eb;--mute:#a3b8b0;--line:#3c574e;--accent:#f08ab0;--on:#10221d;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#10221d;--card:#18302a;--ink:#e6f0eb;--mute:#a3b8b0;--line:#3c574e;--accent:#f08ab0;--on:#10221d;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:24px 16px}
+h1,h2{font-family:Georgia,serif;line-height:1.15}h1{font-size:2.3rem;margin:0;border-bottom:4px double var(--ink);padding-bottom:10px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+button{font:inherit;padding:8px 14px;border:1px solid var(--ink);background:none;color:var(--ink);border-radius:4px;cursor:pointer}
+button.go,button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on)}
+label{display:block;margin:10px 0}
+input{display:block;width:100%;font:inherit;padding:9px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:4px}
+.row{display:flex;gap:8px;align-items:baseline;margin:8px 0}.row i{flex:1;border-bottom:2px dotted var(--line)}
+.msg{color:var(--accent);font-weight:600;min-height:1.5em}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;background:var(--card)}td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left;white-space:nowrap}
+small{color:var(--mute)}
+</style>
+</head>
+<body>
+<main>
+<h1>Restaurant ordering</h1>
+<p><small>Student demo. No real orders are placed. Details stay in this browser, so don’t use a real password.</small></p>
+<nav id="nav"></nav>
+<p class="msg" id="msg" role="status"></p>
+<div id="view"></div>
+</main>
+<script>
+const food=[["Noodles",2],["Sandwich",4],["Dumplings",6],["Muffins",8],["Pasta",10],["Pizza",20]],drinks=[["Coffee",2],["Colddrink",4],["Shake",6]],all=[...food,...drinks];
+let db={users:[],orders:[]},me=null,tab="in",type="Dine in",cart={},tries=3,lock=0;
+try{db=JSON.parse(localStorage.getItem("resto"))||db}catch(e){}
+const save=()=>{try{localStorage.setItem("resto",JSON.stringify(db))}catch(e){}};
+const $=id=>document.getElementById(id),say=t=>$("msg").textContent=t;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>"&#"+c.charCodeAt(0)+";");
+const field=(n,l,t="text",x="required")=>`<label>${l}<input name="${n}" type="${t}" ${x}></label>`;
+const hash=async s=>{try{return [...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)))].join(".")}catch(e){return s}};
+function go(t){tab=t;say("");draw()}
+function draw(){
+ const tabs=me?[["order","Order"],["stats","Statistics"],["out","Sign out"]]:[["in","Sign in"],["up","Sign up"]];
+ $("nav").innerHTML=tabs.map(([k,l])=>`<button data-tab="${k}" aria-pressed="${k==tab}">${l}</button>`).join("");
+ const v=$("view");
+ if(tab=="in")v.innerHTML=`<form id="signin">${field("phone","Phone number","tel")}${field("pw","Password","password")}<button class="go">Sign in</button></form>`;
+ if(tab=="up")v.innerHTML=`<form id="signup">${field("name","Name")}${field("address","Address (optional)","text","")}${field("phone","Phone number (10 digits, starting 0)","tel")}${field("dob","Date of birth","date")}${field("pw","Password (a capital letter, a number, and @ or &)","password")}${field("pw2","Confirm password","password")}<button class="go">Sign up</button></form>`;
+ if(tab=="order"){
+  const items=Object.entries(cart).filter(([,q])=>q),sub=items.reduce((s,[i,q])=>s+all[i][1]*q,0);
+  const list=(a,o)=>a.map(([n,p],i)=>`<div class="row"><span>${n}</span><i></i><span>$${p}</span><button data-add="${i+o}" aria-label="Add ${n}">Add</button></div>`).join("");
+  const extra=type=="Dine in"?field("people","Number of people","number",'required min="1"'):type=="Pick-up"?field("who","Name of person picking up"):field("address","Delivery address","text",`required value="${esc(me.address)}"`)+field("km","Distance from restaurant (km)","number",'required min="0" step="0.1"');
+  v.innerHTML=`<nav>${["Dine in","Pick-up","Delivery"].map(t=>`<button data-type="${t}" aria-pressed="${t==type}">${t}</button>`).join("")}</nav><h2>Food</h2>${list(food,0)}<h2>Drinks</h2>${list(drinks,6)}<h2>Your order</h2>`+
+  (items.length?items.map(([i,q])=>`<div class="row"><span>${q} × ${all[i][0]}</span><i></i><button data-remove="${i}" aria-label="Remove one ${all[i][0]}">Remove</button></div>`).join("")+`<p><b>Subtotal: $${sub.toFixed(2)}</b><br><small>${type=="Dine in"?"15% service charge is added.":type=="Delivery"?"Delivery: up to 5 km $5, up to 10 km $10, under 15 km $18.":"No extra charge."}</small></p><form id="book">${field("date","Date","date")}${field("time","Time","time")}${extra}<button class="go">Confirm booking</button></form><p><button data-clear>Cancel order</button></p>`:`<p>Add something from the menu to start your order.</p>`);
+ }
+ if(tab=="stats"){
+  const o=db.orders;
+  v.innerHTML=`<h2>All orders</h2><p>${["Dine in","Pick-up","Delivery"].map(t=>`${t}: ${o.filter(x=>x.type==t).length}`).join(", ")}. Total spent: $${o.reduce((s,x)=>s+x.total,0).toFixed(2)}</p>`+(o.length?`<div class="scroll"><table><tr><th>Order ID</th><th>Date</th><th>Total</th><th>Type</th></tr>${o.map(x=>`<tr><td>${x.id}</td><td>${esc(x.date)}</td><td>$${x.total.toFixed(2)}</td><td>${x.type}</td></tr>`).join("")}</table></div>`:`<p>No orders yet.</p>`);
+ }
+}
+document.addEventListener("click",e=>{
+ const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+ if(d.tab){if(d.tab=="out"){me=null;cart={};go("in")}else go(d.tab);return}
+ if(d.type)type=d.type;else if(d.add)cart[d.add]=(cart[d.add]||0)+1;else if(d.remove)cart[d.remove]--;else if("clear"in d)cart={};else return;
+ say("");const y=scrollY;draw();scrollTo(0,y);
+});
+document.addEventListener("submit",async e=>{
+ e.preventDefault();const id=e.target.id,f=Object.fromEntries(new FormData(e.target));
+ if(id=="signup"){
+  if(!/^[a-zA-Z\s]+$/.test(f.name))return say("Name can only contain letters and spaces.");
+  if(!/^0[1-9]\d{8}$/.test(f.phone))return say("Phone number must be 10 digits, start with 0, and the second digit can’t be 0.");
+  if(db.users.some(u=>u.phone==f.phone))return say("That phone number already has an account. Sign in instead.");
+  const limit=new Date();limit.setFullYear(limit.getFullYear()-18);
+  if(new Date(f.dob+"T00:00")>limit)return say("You must be at least 18 to sign up.");
+  if(!/^(?=.*[A-Z])(?=.*[@&])(?=.*\d)/.test(f.pw))return say("Password needs a capital letter, a number, and @ or &.");
+  if(f.pw!=f.pw2)return say("Passwords don’t match.");
+  db.users.push({name:f.name,address:f.address,phone:f.phone,pw:await hash(f.pw)});save();go("in");say("Signed up. You can sign in now.");
+ }
+ if(id=="signin"){
+  if(Date.now()<lock)return say("Too many attempts. Wait 30 seconds, then try again.");
+  const h=await hash(f.pw),u=db.users.find(u=>u.phone==f.phone&&u.pw==h);
+  if(u){me=u;tries=3;go("order");say("Welcome, "+u.name+".")}
+  else if(--tries)say(`Wrong phone number or password. Attempts left: ${tries}.`);
+  else{tries=3;lock=Date.now()+30000;say("Too many attempts. Wait 30 seconds, then try again.")}
+ }
+ if(id=="book"){
+  let total=Object.entries(cart).reduce((s,[i,q])=>s+all[i][1]*q,0),note="";
+  if(type=="Dine in")total=Math.round(total*115)/100;
+  if(type=="Delivery"){const k=+f.km;if(k>=15)return say("Sorry, we don’t deliver 15 km or further.");const fee=k<=5?5:k<=10?10:18;total+=fee;note=` Delivery fee: $${fee}.`;me.address=f.address}
+  const oid="A"+String(db.orders.length+1).padStart(3,"0");
+  db.orders.push({id:oid,date:f.date,total,type});save();cart={};draw();say(`Booking ${oid} confirmed. Total: $${total.toFixed(2)}.${note}`);scrollTo(0,0);
+ }
+});
+draw();
+</script>
+</body>
+</html>
