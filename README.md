@@ -1,94 +1,76 @@
-User Authentication Program
+# Restaurant Ordering System (MIS501)
 
-Overview
+A command-line Python application with user sign-up, sign-in and restaurant ordering, built for MIS501.
 
-This project implements a user authentication system (sign up, sign in, reset password, and sign out) based on the provided flowchart.
-It simulates the process of managing users, validating credentials, and ensuring secure access to an application.
+**Authors:** Chandra Bahadur Gurung and Chijioke Ifeka (Group 11)
 
-The system is designed using Python and follows the logic outlined in the flowchart.
+## Features (Assessment 3)
 
-🚀 Features
+- **Sign up** with name, optional address, phone number, date of birth and password
+- **Sign in** using phone number and password, with three attempts
+- **Order** dine-in, self pick-up or home delivery from a food and drinks menu
+- **Charges:** 15% service charge for dine-in; delivery fee based on distance
+- **Statistics:** view orders by type, all orders, and total spent (see Known issues)
 
-Sign Up
+## Requirements
 
-User enters credentials (username, password, phone number, DOB).
+Python 3.6 or later. No third-party packages.
 
-Validation for:
+## How to run
 
-Phone number format (10 digits, starts with 9, ends with 0).
+```bash
+python MIS_501_GROUP_11_IFEKA_CHIJIOKE_AND_CHANDRA_GURUNG_ASSESSMENT_3.py
+```
 
-Password confirmation.
+## Sign-up rules
 
-Correct DOB format (YYYY/MM/DD).
+| Field | Rule |
+|---|---|
+| Name | Letters and spaces only |
+| Phone | 10 digits, starting with 0; second digit not 0; must be unique |
+| Date of birth | `dd/mm/yyyy`; 18 or over, calculated from the year only |
+| Password | At least one capital letter, one digit, and `@` or `&` |
 
-Minimum age requirement (above 18).
+## Menu (AUD)
 
-Data stored in a user list upon successful registration.
+| Food | Price | Drinks | Price |
+|---|---|---|---|
+| Noodles | 2 | Coffee | 2 |
+| Sandwich | 4 | Colddrink | 4 |
+| Dumplings | 6 | Shake | 6 |
+| Muffins | 8 | | |
+| Pasta | 10 | | |
+| Pizza | 20 | | |
 
-Sign In
+## Delivery fees
 
-User enters login credentials.
+| Distance (whole km) | Fee (AUD) |
+|---|---|
+| 0–5 | 5 |
+| 6–10 | 10 |
+| 11–14 | 18 |
+| 15 or more | No delivery |
 
-Validation against stored data.
+## Project files
 
-Allows up to 3 incorrect password attempts.
+| File | Description |
+|---|---|
+| `..._ASSESSMENT_3.py` | Latest version: class-based, with ordering and statistics |
+| `..._ASSESSMENT_2 (1).py` | Earlier version: sign-up, sign-in and password reset |
+| `MIS501_M2_Gurung_C_coding_essentials.py` | Chandra's individual Python exercises (nine questions) |
+| `..._FLOW_CHART_CHIJIOKE_AND_CHANDRA.png` | Flow chart of the sign-up, sign-in and password reset logic |
 
-Successful login grants access.
+## Flow chart
 
-Password Reset
+![Flow chart](MIS_501_GROUP_11_FLOW_CHART_CHIJIOKE_AND_CHANDRA.png)
 
-User can reset password if forgotten.
+The chart reflects the Assessment 2 flow. It does not cover ordering, and Assessment 3 has no password reset.
 
-Old and new password must be verified.
+## Known issues
 
-Updated password stored securely.
-
-Sign Out
-
-User can exit the system gracefully.
-
-🗂️ File Structure
-├── Assignment_1/
-│   ├── flowchart.png      # Visual representation of the process
-│   ├── main.py            # Python implementation
-│   └── README.md          # Documentation (this file)
-├── Assignment_2/
-│   └── ...
-├── Assignment_3/
-│   └── ...
-└── Assignment_4/
-    └── ...
-
-🛠️ How to Run
-
-Make sure you have Python 3.x installed.
-
-Clone this repository or download the files.
-
-Navigate to the assignment folder.
-
-Run the program:
-
-python main.py
-
-📖 Example Workflow
-
-Start the program.
-
-Choose an option:
-
-1 → Sign Up
-
-2 → Sign In
-
-3 → Quit
-
-Follow the prompts according to the flowchart logic.
-
-Program will guide the user step by step until sign out.
-
-👨‍💻 Authors
-
-Chandra Bahadur Gurung
-
-Chijioke Iteka
+- Delivery orders crash with an `IndexError` because the signed-in user is not passed to the ordering class.
+- Statistics stay empty: orders are saved in `restaurant`, but statistics are read from a separate `admin` object.
+- Decimal distances under 15 km (such as 5.5) are not handled.
+- The password rule does not enforce "first letter capital" or "ends with a number", although the error message says so.
+- Data is held in memory and lost on exit. Passwords are stored in plain text.
+- Menu choices use `eval()`, which can run arbitrary code; `int()` should be used instead.
